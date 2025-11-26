@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réservation Restaurant - Dakar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px 30px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Section de disponibilité */
+        .disponibilite-section {
+            background: linear-gradient(135deg, #e8f4fd 0%, #d5f4e6 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid #3498db;
+        }
+
+        .disponibilite-section h3 {
+            color: #2c3e50;
+            font-size: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .loading-indicator {
+            text-align: center;
+            padding: 10px;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .loading-indicator::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .info-box {
+            background: #e8f4fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            margin-top: 8px;
+        }
+
+        .info-box li {
+            margin-bottom: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+            margin-left: 3px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            background-color: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input.error {
+            border-color: #e74c3c;
+            background-color: #ffe6e6;
+        }
+
+        .form-group select option:disabled {
+            color: #ccc;
+            font-style: italic;
+        }
+
+        .form-group select option.disponible {
+            color: #27ae60;
+            font-weight: 500;
+        }
+
+        .form-group select option.limite {
+            color: #f39c12;
+            font-weight: 500;
+        }
+
+        .form-group select option.complet {
+            color: #e74c3c;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 6px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .phone-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .btn-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Réservation de Table</h1>
+            <p>Restaurant Le Délice - Dakar</p>
+        </div>
+
+        <!-- Section Disponibilité en temps réel -->
+        <div class="disponibilite-section" id="disponibiliteSection">
+            <h3>📊 Disponibilité en temps réel</h3>
+            <div class="loading-indicator">Chargement des disponibilités</div>
+        </div>
+
+        <div class="info-box">
+            <strong>ℹ️ Informations importantes :</strong>
+            <ul>
+                <li>Maximum 10 personnes par réservation</li>
+                <li>Réservation possible jusqu'à 20 jours à l'avance</li>
+                <li>Frais de réservation : 500 FCFA</li>
+            </ul>
+        </div>
+
+        <form id="reservationForm" method="POST" action="verifier_disponibilite.php" novalidate>
+            <div class="form-group">
+                <label for="prenom">Prénom <span class="required">*</span></label>
+                <input type="text" id="prenom" name="prenom" required placeholder="Votre prénom">
+                <span class="error-message" id="error-prenom">Veuillez entrer votre prénom</span>
+            </div>
+
+            <div class="form-group">
+                <label for="nom">Nom <span class="required">*</span></label>
+                <input type="text" id="nom" name="nom" required placeholder="Votre nom">
+                <span class="error-message" id="error-nom">Veuillez entrer votre nom</span>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email <span class="required">*</span></label>
+                <input type="email" id="email" name="email" required placeholder="exemple@email.com">
+                <span class="error-message" id="error-email">Veuillez entrer un email valide</span>
+            </div>
+
+            <div class="form-group">
+                <label for="telephone">Téléphone <span class="required">*</span></label>
+                <input type="tel" id="telephone" name="telephone" required placeholder="771234567" maxlength="9" pattern="[0-9]{9}">
+                <p class="phone-hint">Format : 9 chiffres (ex: 771234567)</p>
+                <span class="error-message" id="error-telephone">Le numéro doit contenir exactement 9 chiffres</span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date_reservation">Date <span class="required">*</span></label>
+                    <input type="date" id="date_reservation" name="date_reservation" required>
+                    <span class="error-message" id="error-date">Date invalide ou hors délai</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="heure_reservation">Heure <span class="required">*</span></label>
+                    <select id="heure_reservation" name="heure_reservation" required>
+                        <option value="">Choisir...</option>
+                        <option value="10:00:00">10h00</option>
+                        <option value="12:00:00">12h00</option>
+                        <option value="14:00:00">14h00</option>
+                        <option value="16:00:00">16h00</option>
+                        <option value="18:00:00">18h00</option>
+                        <option value="20:00:00">20h00</option>
+                        <option value="22:00:00">22h00</option>
+                        <option value="00:00:00">00h00</option>
+                    </select>
+                    <span class="error-message" id="error-heure">Veuillez choisir une heure</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="nombre_personnes">Nombre de personnes <span class="required">*</span></label>
+                <input type="number" id="nombre_personnes" name="nombre_personnes" min="1" max="10" value="2" required>
+                <span class="error-message" id="error-personnes">Minimum 1, maximum 10 personnes</span>
+            </div>
+
+            <button type="submit" class="btn-submit" id="btnSubmit">
+                🔍 Vérifier la Disponibilité
+            </button>
+        </form>
+    </div>
+
+    <script>
+        // Configuration des dates
+        const dateInput = document.getElementById('date_reservation');
+        const heureSelect = document.getElementById('heure_reservation');
+        const today = new Date();
+        const maxDate = new Date();
+        maxDate.setDate(today.getDate() + 20);
+
+        // Formater les dates au format YYYY-MM-DD
+        const formatDate = (date) => {
+            return date.toISOString().split('T')[0];
+        };
+
+        // Définir min et max pour le champ date
+        dateInput.min = formatDate(today);
+        dateInput.max = formatDate(maxDate);
+        dateInput.value = formatDate(today);
+
+        // ============================================
+        // SYSTÈME DE DISPONIBILITÉ EN TEMPS RÉEL
+        // ============================================
+
+        let disponibilites = {};
+        let updateInterval = null;
+
+        // Charger les disponibilités
+        async function chargerDisponibilites(date) {
+            try {
+                const response = await fetch(`get_disponibilites.php?date=${date}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    disponibilites = data;
+                    afficherDisponibilites(data);
+                    mettreAJourSelectHeures(data);
+                }
+            } catch (error) {
+                console.error('Erreur chargement disponibilités:', error);
+            }
+        }
+
+        // Afficher la section de disponibilité
+        function afficherDisponibilites(data) {
+            const section = document.getElementById('disponibiliteSection');
+            
+            let html = `
+                <h3>📊 Disponibilité - ${data.date_formatted}</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">${data.statistiques.total_disponibles}</div>
+                        <div class="stat-label">Places disponibles</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${data.statistiques.total_reserves}</div>
+                        <div class="stat-label">Déjà réservées</div>
+                    </div>
+                </div>
+            `;
+            
+            section.innerHTML = html;
+        }
+
+        // Mettre à jour le select des heures avec les disponibilités
+        function mettreAJourSelectHeures(data) {
+            const firstOption = heureSelect.options[0];
+            heureSelect.innerHTML = '';
+            heureSelect.appendChild(firstOption);
+            
+            data.creneaux.forEach(creneau => {
+                const option = document.createElement('option');
+                option.value = creneau.heure;
+                
+                // Texte de l'option
+                let texte = creneau.heure_display;
+                
+                if (!creneau.est_selectionnable) {
+                    option.disabled = true;
+                    option.className = creneau.statut;
+                    texte += ` - ${creneau.message}`;
+                } else {
+                    if (creneau.statut === 'limite') {
+                        option.className = 'limite';
+                        texte += ` - ${creneau.message}`;
+                    } else {
+                        option.className = 'disponible';
+                        texte += ` - ${creneau.disponibles} place(s)`;
+                    }
+                }
+                
+                option.textContent = texte;
+                heureSelect.appendChild(option);
+            });
+        }
+
+        // Écouter le changement de date
+        dateInput.addEventListener('change', function() {
+            chargerDisponibilites(this.value);
+        });
+
+        // Charger les disponibilités au démarrage
+        chargerDisponibilites(dateInput.value);
+
+        // Actualisation automatique toutes les 30 secondes
+        updateInterval = setInterval(() => {
+            chargerDisponibilites(dateInput.value);
+        }, 30000);
+
+        // Nettoyer l'intervalle quand on quitte la page
+        window.addEventListener('beforeunload', () => {
+            if (updateInterval) clearInterval(updateInterval);
+        });
+
+        // ============================================
+        // VALIDATION DU FORMULAIRE
+        // ============================================
+
+        const form = document.getElementById('reservationForm');
+        const telephoneInput = document.getElementById('telephone');
+        const btnSubmit = document.getElementById('btnSubmit');
+
+        // Validation en temps réel du téléphone
+        telephoneInput.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+            
+            if (this.value.length > 9) {
+                this.value = this.value.slice(0, 9);
+            }
+
+            const errorMsg = document.getElementById('error-telephone');
+            if (this.value.length === 9) {
+                this.classList.remove('error');
+                errorMsg.classList.remove('show');
+            } else if (this.value.length > 0) {
+                this.classList.add('error');
+                errorMsg.classList.add('show');
+            }
+        });
+
+        // Validation du formulaire
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            let isValid = true;
+
+            // Validation Prénom
+            const prenom = document.getElementById('prenom');
+            if (prenom.value.trim() === '') {
+                showError('prenom');
+                isValid = false;
+            } else {
+                hideError('prenom');
+            }
+
+            // Validation Nom
+            const nom = document.getElementById('nom');
+            if (nom.value.trim() === '') {
+                showError('nom');
+                isValid = false;
+            } else {
+                hideError('nom');
+            }
+
+            // Validation Email
+            const email = document.getElementById('email');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email.value)) {
+                showError('email');
+                isValid = false;
+            } else {
+                hideError('email');
+            }
+
+            // Validation Téléphone
+            if (telephoneInput.value.length !== 9) {
+                showError('telephone');
+                isValid = false;
+            } else {
+                hideError('telephone');
+            }
+
+            // Validation Date
+            const dateReservation = document.getElementById('date_reservation');
+            const selectedDate = new Date(dateReservation.value);
+            if (!dateReservation.value || selectedDate < today || selectedDate > maxDate) {
+                showError('date');
+                isValid = false;
+            } else {
+                hideError('date');
+            }
+
+            // Validation Heure
+            const heure = document.getElementById('heure_reservation');
+            if (heure.value === '') {
+                showError('heure');
+                isValid = false;
+            } else {
+                hideError('heure');
+            }
+
+            // Validation Nombre de personnes
+            const nbPersonnes = document.getElementById('nombre_personnes');
+            if (nbPersonnes.value < 1 || nbPersonnes.value > 10) {
+                showError('personnes');
+                isValid = false;
+            } else {
+                hideError('personnes');
+            }
+
+            if (isValid) {
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = '⏳ Vérification en cours...';
+                form.submit();
+            }
+        });
+
+        function showError(fieldName) {
+            const input = document.getElementById(fieldName) || document.getElementById(fieldName + '_reservation') || document.getElementById('nombre_personnes');
+            const error = document.getElementById('error-' + fieldName);
+            input.classList.add('error');
+            error.classList.add('show');
+        }
+
+        function hideError(fieldName) {
+            const input = document.getElementById(fieldName) || document.getElementById(fieldName + '_reservation') || document.getElementById('nombre_personnes');
+            const error = document.getElementById('error-' + fieldName);
+            input.classList.remove('error');
+            error.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
